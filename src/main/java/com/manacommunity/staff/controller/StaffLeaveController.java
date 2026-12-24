@@ -1,13 +1,11 @@
 package com.manacommunity.staff.controller;
 
-import com.manacommunity.common.user.model.AppUser;
 import com.manacommunity.common.user.security.UserPrincipal;
 import com.manacommunity.staff.entity.StaffLeave;
-import com.manacommunity.staff.repository.StaffLeaveRepository;
-import com.manacommunity.staff.service.LoggedInUserService;
-import lombok.Data;
+import com.manacommunity.staff.service.StaffLeaveService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,55 +16,37 @@ import java.time.YearMonth;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/staff/leave")
+@RequestMapping({"/api/staff/leave", "/api/v1/staff/leave"})
 @RequiredArgsConstructor
 public class StaffLeaveController {
 
-    private final StaffLeaveRepository repo;
-    private final LoggedInUserService loggedInUserService;
+    private final StaffLeaveService staffLeaveService;
 
     @PostMapping
     public ResponseEntity<StaffLeave> markLeave(
             @AuthenticationPrincipal UserPrincipal principal,
-            @RequestBody LeaveRequest request) {
-        AppUser caller = loggedInUserService.resolve(principal);
-        StaffLeave leave = repo.save(StaffLeave.builder()
-                .communityId(caller.getCommunity() != null ? caller.getCommunity().getId() : 1L)
-                .staffId(request.getStaffId())
-                .residentUserId(caller.getId())
-                .leaveDate(request.getLeaveDate())
-                .reason(request.getReason())
-                .build());
+            @Valid @RequestBody LeaveRequest request) {
+        StaffLeave leave = staffLeaveService.markLeave(
+                principal, request.staffId(), request.leaveDate(), request.reason());
         return ResponseEntity.status(HttpStatus.CREATED).body(leave);
     }
 
     @GetMapping("/{staffId}")
     public ResponseEntity<List<StaffLeave>> getLeaves(
+            @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long staffId,
-            @RequestParam(required = false) String month) {
-        if (month != null) {
-            YearMonth ym = YearMonth.parse(month);
-            return ResponseEntity.ok(repo.findByStaffIdAndLeaveDateBetweenOrderByLeaveDate(
-                    staffId, ym.atDay(1), ym.atEndOfMonth()));
-        }
-        return ResponseEntity.ok(repo.findByStaffIdAndLeaveDateBetweenOrderByLeaveDate(
-                staffId, LocalDate.now().withDayOfMonth(1), LocalDate.now()));
+            @RequestParam(required = false) YearMonth month) {
+        return ResponseEntity.ok(staffLeaveService.getLeaves(principal, staffId, month));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> cancelLeave(@PathVariable Long id) {
-        repo.findById(id).ifPresent(l -> {
-            l.setStatus("CANCELLED");
-            repo.save(l);
-        });
+    public ResponseEntity<Void> cancelLeave(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long id) {
+        staffLeaveService.cancelLeave(principal, id);
         return ResponseEntity.noContent().build();
     }
 
-    @Data
-    public static class LeaveRequest {
-        private Long staffId;
-        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-        private LocalDate leaveDate;
-        private String reason;
+    public record LeaveRequest(@NotNull Long staffId, @NotNull LocalDate leaveDate, String reason) {
     }
 }

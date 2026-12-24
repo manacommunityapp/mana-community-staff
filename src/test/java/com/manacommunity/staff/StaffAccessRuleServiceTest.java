@@ -1,7 +1,9 @@
 package com.manacommunity.staff;
 
+import com.manacommunity.common.user.security.UserPrincipal;
 import com.manacommunity.staff.entity.StaffAccessRule;
 import com.manacommunity.staff.repository.StaffAccessRuleRepository;
+import com.manacommunity.staff.security.StaffAccess;
 import com.manacommunity.staff.service.StaffAccessRuleService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -10,6 +12,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
@@ -24,8 +27,13 @@ class StaffAccessRuleServiceTest {
     @Mock
     private StaffAccessRuleRepository repo;
 
+    @Mock
+    private StaffAccess access;
+
     @InjectMocks
     private StaffAccessRuleService service;
+
+    private static final UserPrincipal CALLER = new UserPrincipal(5L, "m@example.test", null, List.of());
 
     private StaffAccessRule rule;
 
@@ -47,7 +55,7 @@ class StaffAccessRuleServiceTest {
         when(repo.findByStaffIdAndDayOfWeek(101L, "MONDAY")).thenReturn(Optional.empty());
         when(repo.save(any(StaffAccessRule.class))).thenReturn(rule);
 
-        StaffAccessRule result = service.setRule(10L, 101L, "MONDAY", LocalTime.of(8, 0), LocalTime.of(18, 0));
+        StaffAccessRule result = service.setRule(CALLER, 101L, DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(18, 0));
 
         assertNotNull(result);
         assertEquals("MONDAY", result.getDayOfWeek());
@@ -59,7 +67,7 @@ class StaffAccessRuleServiceTest {
         when(repo.findByStaffIdAndDayOfWeek(101L, "MONDAY")).thenReturn(Optional.of(rule));
         when(repo.save(any(StaffAccessRule.class))).thenReturn(rule);
 
-        StaffAccessRule result = service.setRule(10L, 101L, "MONDAY", LocalTime.of(9, 0), LocalTime.of(17, 0));
+        StaffAccessRule result = service.setRule(CALLER, 101L, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
 
         assertNotNull(result);
         verify(repo).save(rule);
@@ -69,7 +77,7 @@ class StaffAccessRuleServiceTest {
     void testGetRules() {
         when(repo.findByStaffIdAndIsActiveTrueOrderByDayOfWeek(101L)).thenReturn(List.of(rule));
 
-        List<StaffAccessRule> results = service.getRules(101L);
+        List<StaffAccessRule> results = service.getRules(101L, CALLER);
 
         assertEquals(1, results.size());
         assertEquals(101L, results.get(0).getStaffId());
@@ -104,7 +112,7 @@ class StaffAccessRuleServiceTest {
         when(repo.findById(1L)).thenReturn(Optional.of(rule));
         when(repo.save(rule)).thenReturn(rule);
 
-        service.deleteRule(1L);
+        service.deleteRule(1L, CALLER);
 
         assertFalse(rule.getIsActive());
         verify(repo).save(rule);

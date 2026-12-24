@@ -6,7 +6,7 @@ import java.time.LocalTime;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "staff_access_rule")
+@Table(name = "staff_access_rule", uniqueConstraints = @UniqueConstraint(columnNames = {"staff_id", "day_of_week"}))
 @Data
 @Builder
 @NoArgsConstructor

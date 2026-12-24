@@ -17,7 +17,7 @@ spring:
       connection-timeout: 30000
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: none  # shared database: the main service's migrations own these tables
     show-sql: false
     properties:
       hibernate:
@@ -26,13 +26,10 @@ spring:
         format_sql: true
 
 app:
-  jwt:
-    secret: ${JWT_SECRET:dGVzdC1qd3Qtc2VjcmV0LWZvci1tYW5hLWNvbW11bml0eS12YWxpZGF0aW9uLXNlY3VyZS1rZXk=}
-    expiration-ms: 86400000
   security:
     jwt:
-      secret: ${JWT_SECRET:dGVzdC1qd3Qtc2VjcmV0LWZvci1tYW5hLWNvbW11bml0eS12YWxpZGF0aW9uLXNlY3VyZS1rZXk=}
-      expiration-ms: 86400000
+      # Must be the secret the identity service signs with; there is deliberately no default.
+      secret: ${JWT_SECRET}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:4200}
 
