@@ -1,0 +1,10 @@
+# Production overrides for mana-community-staff
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
